@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>calc∂rill</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #111118;
+  --surface2: #1a1a24;
+  --surface3: #22222f;
+  --border: #2a2a3a;
+  --accent: #7c6af7;
+  --accent2: #f7a26a;
+  --accent3: #6af7c8;
+  --accent4: #f76af7;
+  --text: #e8e8f0;
+  --text2: #9090a8;
+  --text3: #5a5a72;
+  --danger: #f76a6a;
+  --success: #6af7a2;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 22px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+  gap: 12px;
+}
+
+.logo {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  flex-shrink: 0;
+}
+.logo span { color: var(--accent); }
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 1;
+  overflow: hidden;
+  min-width: 0;
+}
+.crumb {
+  padding: 3px 9px;
+  border-radius: 4px;
+  background: var(--surface2);
+  color: var(--text2);
+  cursor: pointer;
+  transition: all 0.15s;
+  border: 1px solid transparent;
+  font-family: 'DM Mono', monospace;
+  font-size: 0.68rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 160px;
+  flex-shrink: 1;
+}
+.crumb:hover { border-color: var(--accent); color: var(--accent); }
+.crumb.active { background: var(--accent); color: white; cursor: default; flex-shrink: 0; }
+.crumb-sep { color: var(--text3); font-size: 0.7rem; flex-shrink: 0; }
+
+.btn-ghost {
+  padding: 6px 13px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text2);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+main {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  flex: 1;
+  overflow: hidden;
+}
+
+.tree-panel {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.panel-label {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  font-family: 'Syne', sans-serif;
+  font-weight: 600;
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text3);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+.panel-label .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+
+.tree-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px;
+}
+.tree-scroll::-webkit-scrollbar { width: 3px; }
+.tree-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.tree-empty {
+  padding: 20px 12px;
+  color: var(--text3);
+  font-size: 0.78rem;
+  line-height: 1.65;
+  font-style: italic;
+}
+
+.t-node { margin-bottom: 3px; }
+.t-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 7px 9px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: all 0.15s;
+  border: 1px solid transparent;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--text2);
+}
+.t-label:hover { background: var(--surface2); border-color: var(--border); }
+.t-label.active { background: rgba(124,106,247,0.12); border-color: var(--accent); color: var(--accent); }
+.t-label.done { color: var(--success); }
+.t-icon { font-size: 0.6rem; margin-top: 3px; flex-shrink: 0; color: var(--text3); }
+.t-label.active .t-icon { color: var(--accent); }
+.t-badge { font-family: 'DM Mono', monospace; font-size: 0.58rem; padding: 1px 4px; border-radius: 3px; background: var(--surface3); color: var(--text3); margin-left: auto; flex-shrink: 0; }
+.t-children { margin-left: 16px; border-left: 1px solid var(--border); padding-left: 7px; margin-top: 2px; }
+
+.content-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.input-bar {
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+.prob-input {
+  flex: 1;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 10px 14px;
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  font-size: 0.83rem;
+  resize: none;
+  min-height: 44px;
+  max-height: 110px;
+  transition: border-color 0.15s;
+  line-height: 1.5;
+}
+.prob-input:focus { outline: none; border-color: var(--accent); }
+.prob-input::placeholder { color: var(--text3); }
+
+.btn-solve {
+  padding: 10px 20px;
+  background: var(--accent);
+  border: none;
+  border-radius: 7px;
+  color: white;
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 0.83rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.btn-solve:hover { background: #9080ff; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(124,106,247,0.3); }
+.btn-solve:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+
+.solve-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px 30px;
+}
+.solve-area::-webkit-scrollbar { width: 4px; }
+.solve-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  text-align: center;
+  gap: 14px;
+  color: var(--text3);
+}
+.welcome-icon { font-size: 2.8rem; opacity: 0.35; }
+.welcome-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.3rem; color: var(--text2); }
+.welcome-sub { font-size: 0.85rem; max-width: 380px; line-height: 1.7; }
+.examples { display: flex; flex-direction: column; gap: 7px; margin-top: 6px; }
+.ex-pill {
+  padding: 8px 16px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-size: 0.76rem;
+  font-family: 'DM Mono', monospace;
+  color: var(--text2);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.ex-pill:hover { border-color: var(--accent); color: var(--accent); background: rgba(124,106,247,0.08); }
+
+.response { animation: fadeUp 0.3s ease; }
+@keyframes fadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+
+.prob-banner {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 7px;
+  padding: 12px 16px;
+  margin-bottom: 20px;
+  font-family: 'DM Mono', monospace;
+  font-size: 0.82rem;
+  color: var(--text2);
+  line-height: 1.5;
+}
+.prob-banner .lbl {
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+  font-family: 'Syne', sans-serif;
+  font-weight: 600;
+  margin-bottom: 5px;
+}
+
+.nav-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.btn-back {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 5px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: 'DM Sans', sans-serif;
+}
+.btn-back:hover { border-color: var(--accent2); color: var(--accent2); }
+
+.depth-tag {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.65rem;
+  padding: 3px 8px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.tag-root { background: rgba(124,106,247,0.12); color: var(--accent); border: 1px solid rgba(124,106,247,0.25); }
+.tag-d1 { background: rgba(247,162,106,0.1); color: var(--accent2); border: 1px solid rgba(247,162,106,0.22); }
+.tag-d2 { background: rgba(106,247,200,0.08); color: var(--accent3); border: 1px solid rgba(106,247,200,0.2); }
+.tag-d3 { background: rgba(247,106,247,0.08); color: var(--accent4); border: 1px solid rgba(247,106,247,0.2); }
+
+.body { font-size: 0.88rem; line-height: 1.82; color: var(--text); }
+.body h1,.body h2,.body h3 { font-family:'Syne',sans-serif; font-weight:700; margin:20px 0 8px; }
+.body h2 { font-size:1rem; color:var(--accent2); }
+.body h3 { font-size:0.92rem; color:var(--text2); }
+.body p { margin-bottom:10px; }
+.body code { font-family:'DM Mono',monospace; background:var(--surface2); padding:2px 5px; border-radius:3px; font-size:0.84em; color:var(--accent2); }
+.body pre { background:var(--surface2); border:1px solid var(--border); border-radius:7px; padding:14px; margin:12px 0; overflow-x:auto; }
+.body pre code { background:none; padding:0; color:var(--accent3); font-size:0.86rem; }
+.body ul,.body ol { padding-left:18px; margin-bottom:10px; }
+.body li { margin-bottom:5px; }
+.body strong { color:var(--accent2); font-weight:500; }
+.body em { color:var(--text2); }
+.body blockquote { border-left:3px solid var(--accent3); padding:8px 14px; margin:12px 0; background:rgba(106,247,200,0.05); border-radius:0 5px 5px 0; color:var(--text2); }
+
+.rule-box {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent2);
+  border-radius: 7px;
+  padding: 14px 16px;
+  margin-bottom: 20px;
+}
+.rule-box .rule-label {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--accent2);
+  margin-bottom: 6px;
+}
+.rule-box .rule-text {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.82rem;
+  color: var(--text);
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.steps-section { margin-top: 24px; }
+.steps-header {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.steps-header::after { content:''; flex:1; height:1px; background:var(--border); }
+
+.step-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 8px;
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+.step-card:hover { border-color: var(--surface3); }
+.step-card.drilled { border-color: rgba(247,162,106,0.3); }
+.step-card.mastered { border-color: rgba(106,247,162,0.25); }
+
+.step-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+}
+.step-num {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: var(--surface3);
+  color: var(--text3);
+  font-family: 'DM Mono', monospace;
+  font-size: 0.68rem;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+  transition: all 0.2s;
+}
+.step-card.drilled .step-num { background: rgba(247,162,106,0.15); color: var(--accent2); }
+.step-card.mastered .step-num { background: rgba(106,247,162,0.12); color: var(--success); }
+
+.step-content { flex: 1; min-width: 0; }
+.step-title { font-family: 'Syne', sans-serif; font-weight: 600; font-size: 0.82rem; color: var(--text); margin-bottom: 4px; }
+.step-detail { font-family: 'DM Mono', monospace; font-size: 0.78rem; color: var(--text2); line-height: 1.5; word-break: break-word; }
+
+.step-actions { display: flex; align-items: flex-start; padding-top: 2px; flex-shrink: 0; }
+.btn-drill {
+  padding: 5px 11px;
+  border-radius: 5px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text3);
+  font-size: 0.72rem;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: 'DM Sans', sans-serif;
+  white-space: nowrap;
+}
+.btn-drill:hover { border-color: var(--accent2); color: var(--accent2); background: rgba(247,162,106,0.07); }
+.btn-drill.done { border-color: rgba(106,247,162,0.3); color: var(--success); background: rgba(106,247,162,0.06); cursor: default; pointer-events: none; }
+
+.mastery-bar {
+  margin-top: 28px;
+  padding: 16px 18px;
+  background: rgba(106,247,162,0.05);
+  border: 1px solid rgba(106,247,162,0.18);
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.mastery-text { font-size: 0.84rem; color: var(--text2); line-height: 1.5; }
+.mastery-text strong { color: var(--success); }
+.btn-gotit {
+  padding: 8px 18px;
+  background: rgba(106,247,162,0.1);
+  border: 1px solid rgba(106,247,162,0.28);
+  border-radius: 5px;
+  color: var(--success);
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.btn-gotit:hover { background: rgba(106,247,162,0.18); }
+
+.loading { display:flex; flex-direction:column; gap:10px; padding:6px 0; }
+.loading-row { display:flex; align-items:center; gap:9px; color:var(--text3); font-family:'DM Mono',monospace; font-size:0.76rem; }
+.spinner { width:11px; height:11px; border:2px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spin 0.75s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.skel { background:linear-gradient(90deg,var(--surface2) 25%,var(--surface3) 50%,var(--surface2) 75%); background-size:200% 100%; animation:shimmer 1.3s infinite; border-radius:3px; height:12px; }
+@keyframes shimmer { to { background-position:-200% 0; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">calc<span>∂</span>rill</div>
+  <div class="breadcrumb" id="breadcrumb"></div>
+  <button class="btn-ghost" onclick="resetAll()">↺ New Problem</button>
+</header>
+
+<main>
+  <div class="tree-panel">
+    <div class="panel-label"><div class="dot"></div>Step Tree</div>
+    <div class="tree-scroll" id="treeArea">
+      <div class="tree-empty">Solve a problem to build your drill tree.</div>
+    </div>
+  </div>
+
+  <div class="content-panel">
+    <div class="input-bar">
+      <textarea class="prob-input" id="probInput"
+        placeholder="Paste your calculus problem here…"
+        rows="1"
+        onkeydown="handleKey(event)"
+        oninput="autoResize(this)"></textarea>
+      <button class="btn-solve" id="solveBtn" onclick="submitProblem()">Solve →</button>
+    </div>
+
+    <div class="solve-area" id="solveArea">
+      <div class="welcome" id="welcomeScreen">
+        <div class="welcome-icon">∫</div>
+        <div class="welcome-title">Step-by-Step Recursive Tutor</div>
+        <div class="welcome-sub">Paste any calculus problem. Each solution step has a <strong style="color:var(--accent2)">"Stuck? Drill in →"</strong> button. Click it to break that exact step down further — including the rule behind it and a simpler example. Go as deep as you need, then climb back up.</div>
+        <div class="examples">
+          <div class="ex-pill" onclick="loadEx(this)">Find the critical values of f(x) = e^(6x^5 - 17x^3 + 2)</div>
+          <div class="ex-pill" onclick="loadEx(this)">Find dy/dx for y = ln(x^2 * sin(x))</div>
+          <div class="ex-pill" onclick="loadEx(this)">Evaluate the integral of x * e^x dx</div>
+          <div class="ex-pill" onclick="loadEx(this)">Find inflection points of f(x) = x^4 - 6x^2 + 3</div>
+        </div>
+      </div>
+      <div id="responseArea" style="display:none;"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+const S = { stack:[], nodes:{}, rootId:null };
+let nc = 0;
+const uid = () => 'n'+(++nc);
+
+function autoResize(el) {
+  el.style.height='auto';
+  el.style.height=Math.min(el.scrollHeight,110)+'px';
+}
+function handleKey(e) {
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();submitProblem();}
+}
+function loadEx(el) {
+  document.getElementById('probInput').value=el.textContent.trim();
+  submitProblem();
+}
+function resetAll() {
+  Object.assign(S,{stack:[],nodes:{},rootId:null});
+  nc=0;
+  document.getElementById('probInput').value='';
+  document.getElementById('welcomeScreen').style.display='flex';
+  document.getElementById('responseArea').style.display='none';
+  document.getElementById('treeArea').innerHTML='<div class="tree-empty">Solve a problem to build your drill tree.</div>';
+  document.getElementById('breadcrumb').innerHTML='';
+}
+
+async function claude(messages, system) {
+  const r = await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system,messages})
+  });
+  const d = await r.json();
+  return d.content?.[0]?.text||'';
+}
+
+function parseSteps(raw) {
+  const m = raw.match(/```steps\s*([\s\S]*?)```/);
+  let steps=[], intro=raw;
+  if(m){
+    try{steps=JSON.parse(m[1].trim());}catch(e){}
+    intro=raw.replace(/```steps[\s\S]*?```/,'').trim();
+  }
+  return {intro,steps};
+}
+
+function parseDrill(raw) {
+  let content=raw, rule='', steps=[];
+  const rm=content.match(/```rule\s*([\s\S]*?)```/);
+  if(rm){rule=rm[1].trim();content=content.replace(/```rule[\s\S]*?```/,'').trim();}
+  const sm=content.match(/```steps\s*([\s\S]*?)```/);
+  if(sm){
+    try{steps=JSON.parse(sm[1].trim());}catch(e){}
+    content=content.replace(/```steps[\s\S]*?```/,'').trim();
+  }
+  return {rule,content,steps};
+}
+
+async function submitProblem() {
+  const txt=document.getElementById('probInput').value.trim();
+  if(!txt)return;
+  const btn=document.getElementById('solveBtn');
+  btn.disabled=true;btn.textContent='Solving…';
+  document.getElementById('welcomeScreen').style.display='none';
+  document.getElementById('responseArea').style.display='block';
+  showLoading('Solving your problem…');
+
+  const system=`You are a world-class calculus tutor. Solve the given problem.
+
+Your response has two parts:
+
+PART 1: A short 1-2 sentence intro identifying what technique is used (plain markdown, no headers).
+
+PART 2: Every step as a JSON array at the end, in this exact format:
+
+\`\`\`steps
+[
+  {"title":"Step Name","detail":"The actual math for this step, written clearly"},
+  ...
+]
+\`\`\`
+
+Rules for steps:
+- Include ALL steps needed to fully solve (typically 4-7)
+- "title": short name like "Identify the Form", "Apply Chain Rule", "Set Equal to Zero"  
+- "detail": the actual work/math shown clearly. Use ^ for exponents, sqrt() for roots
+- Do NOT wrap in extra markdown fences inside the JSON strings`;
+
+  try{
+    const raw=await claude([{role:'user',content:`Solve this calculus problem:\n\n${txt}`}],system);
+    const {intro,steps}=parseSteps(raw);
+    const id=uid();
+    const node={id,type:'problem',title:txt.slice(0,55)+(txt.length>55?'…':''),intro,steps,parentId:null,drilledSteps:new Set(),masteredSteps:new Set()};
+    S.nodes[id]=node;S.rootId=id;S.stack=[id];
+    renderNode(node);renderTree();renderBreadcrumb();
+  }catch(e){showError(e.message);}
+  btn.disabled=false;btn.textContent='Solve →';
+}
+
+async function drillStep(stepTitle, stepDetail, parentId) {
+  const id=uid();
+  S.stack.push(id);
+  showLoading(`Breaking down: "${stepTitle}"…`);
+
+  const system=`You are a world-class calculus tutor. A student is stuck on one step of a calculus problem. Explain it deeply.
+
+Your response has three parts:
+
+PART 1: The rule/formula behind this step in a rule block:
+\`\`\`rule
+Rule Name: [name]
+Formula: [the actual formula or definition]
+In plain English: [one sentence what it means]
+\`\`\`
+
+PART 2: A clear explanation (3-5 sentences) with a SIMPLER standalone example showing this rule in action. Use markdown.
+
+PART 3: Sub-steps breaking this step into smaller pieces:
+\`\`\`steps
+[
+  {"title":"Sub-step name","detail":"what you do here and why"},
+  ...
+]
+\`\`\`
+
+Keep sub-steps to 2-4 items. Make them specific to this exact step, not generic.`;
+
+  try{
+    const parent=S.nodes[parentId];
+    const ctx=parent?`Context: solving "${parent.title}"\n\n`:'';
+    const raw=await claude([{role:'user',content:`${ctx}The student is stuck on this step:\n\nStep: ${stepTitle}\nWork shown: ${stepDetail}\n\nBreak it down.`}],system);
+    const {rule,content,steps}=parseDrill(raw);
+    const node={id,type:'step',title:stepTitle,detail:stepDetail,rule,content,steps,parentId,drilledSteps:new Set(),masteredSteps:new Set()};
+    S.nodes[id]=node;
+    renderNode(node);renderTree();renderBreadcrumb();
+  }catch(e){
+    S.stack.pop();showError(e.message);
+  }
+}
+
+function renderNode(node) {
+  const depth=S.stack.length-1;
+  const isRoot=depth===0;
+  const ra=document.getElementById('responseArea');
+  const tags=['tag-root','tag-d1','tag-d2','tag-d3'];
+  const tagClass=tags[Math.min(depth,3)];
+  const tagText=isRoot?'◈ Root Problem':`↓ Drill Level ${depth}`;
+
+  const navHtml=!isRoot?`<div class="nav-row">
+    <button class="btn-back" onclick="goBack()">← Back up</button>
+    <span class="depth-tag ${tagClass}" style="margin-bottom:0">${tagText}</span>
+  </div>`:'';
+
+  const ruleHtml=node.rule?`<div class="rule-box">
+    <div class="rule-label">The Rule Behind This Step</div>
+    <div class="rule-text">${node.rule}</div>
+  </div>`:'';
+
+  const bodyContent=node.intro||node.content||'';
+  const bodyHtml=bodyContent?`<div class="body">${marked.parse(bodyContent)}</div>`:'';
+
+  const stepsLabel=isRoot?'Solution Steps — click any step you want to drill into':'Sub-steps — drill deeper if still stuck';
+  const stepsHtml=node.steps&&node.steps.length?`<div class="steps-section">
+    <div class="steps-header">${stepsLabel}</div>
+    ${node.steps.map((s,i)=>{
+      const key=`${node.id}_${i}`;
+      const mastered=node.masteredSteps.has(i);
+      const drilled=node.drilledSteps.has(i);
+      const safeTitle=s.title.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;');
+      const safeDetail=s.detail.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;').replace(/\n/g,' ');
+      return `<div class="step-card ${drilled?'drilled':''} ${mastered?'mastered':''}" id="sc_${key}">
+        <div class="step-top">
+          <div class="step-num">${mastered?'✓':i+1}</div>
+          <div class="step-content">
+            <div class="step-title">${s.title}</div>
+            <div class="step-detail">${s.detail}</div>
+          </div>
+          <div class="step-actions">
+            <button class="btn-drill ${mastered?'done':''}"
+              onclick="handleDrill('${node.id}',${i},'${safeTitle}','${safeDetail}')">
+              ${mastered?'✓ Got it':'Stuck? Drill in →'}
+            </button>
+          </div>
+        </div>
+      </div>`;
+    }).join('')}
+  </div>`:'';
+
+  const masteryHtml=!isRoot?`<div class="mastery-bar">
+    <div class="mastery-text">Understand <strong>${node.title}</strong> now?</div>
+    <button class="btn-gotit" onclick="gotIt('${node.id}')">✓ Got it — back up</button>
+  </div>`:'';
+
+  ra.innerHTML=`<div class="response">
+    ${navHtml}
+    <div class="prob-banner">
+      <div class="lbl">${isRoot?'PROBLEM':'DRILLING INTO STEP'}</div>
+      ${isRoot?node.title:`<strong style="color:var(--text)">${node.title}</strong> <span style="color:var(--text3)">— ${node.detail}</span>`}
+    </div>
+    <span class="depth-tag ${tagClass}">${tagText}</span>
+    ${ruleHtml}
+    ${bodyHtml}
+    ${stepsHtml}
+    ${masteryHtml}
+  </div>`;
+  ra.scrollTop=0;
+}
+
+function handleDrill(nodeId, stepIdx, title, detail) {
+  const node=S.nodes[nodeId];
+  if(node&&!node.masteredSteps.has(stepIdx)){
+    node.drilledSteps.add(stepIdx);
+    // refresh just this card state
+    const card=document.getElementById(`sc_${nodeId}_${stepIdx}`);
+    if(card)card.classList.add('drilled');
+    drillStep(title, detail, nodeId);
+  }
+}
+
+function gotIt(nodeId) {
+  const node=S.nodes[nodeId];
+  if(node&&node.parentId){
+    const parent=S.nodes[node.parentId];
+    if(parent&&parent.steps){
+      const idx=parent.steps.findIndex(s=>s.title===node.title);
+      if(idx!==-1){parent.masteredSteps.add(idx);}
+    }
+  }
+  goBack();
+}
+
+function goBack() {
+  if(S.stack.length<=1)return;
+  S.stack.pop();
+  const id=S.stack[S.stack.length-1];
+  const node=S.nodes[id];
+  if(node){renderNode(node);renderBreadcrumb();renderTree();}
+}
+
+function navigateTo(id) {
+  const idx=S.stack.indexOf(id);
+  if(idx===-1)return;
+  S.stack=S.stack.slice(0,idx+1);
+  const node=S.nodes[id];
+  if(node){renderNode(node);renderBreadcrumb();renderTree();}
+}
+
+function renderTree() {
+  if(!S.rootId)return;
+  function html(nodeId,depth){
+    const node=S.nodes[nodeId];
+    if(!node)return'';
+    const isActive=S.stack[S.stack.length-1]===nodeId;
+    const inStack=S.stack.includes(nodeId);
+    const children=Object.values(S.nodes).filter(n=>n.parentId===nodeId);
+    const icon=isActive?'◈':inStack?'▶':node.type==='problem'?'∫':'↓';
+    const childHtml=children.length?`<div class="t-children">${children.map(c=>html(c.id,depth+1)).join('')}</div>`:'';
+    return `<div class="t-node">
+      <div class="t-label ${isActive?'active':''}" onclick="navigateTo('${nodeId}')">
+        <span class="t-icon">${icon}</span>
+        <span style="flex:1">${node.title}</span>
+        ${depth>0?`<span class="t-badge">d${depth}</span>`:''}
+      </div>${childHtml}
+    </div>`;
+  }
+  document.getElementById('treeArea').innerHTML=html(S.rootId,0);
+}
+
+function renderBreadcrumb() {
+  const bc=document.getElementById('breadcrumb');
+  if(!S.stack.length){bc.innerHTML='';return;}
+  bc.innerHTML=S.stack.map((id,i)=>{
+    const node=S.nodes[id];
+    if(!node)return'';
+    const isLast=i===S.stack.length-1;
+    const short=node.title.length>20?node.title.slice(0,20)+'…':node.title;
+    return `${i>0?'<span class="crumb-sep">›</span>':''}
+      <span class="crumb ${isLast?'active':''}" onclick="navigateTo('${id}')">${short}</span>`;
+  }).join('');
+}
+
+function showLoading(label) {
+  document.getElementById('responseArea').innerHTML=`<div class="loading">
+    <div class="loading-row"><div class="spinner"></div>${label}</div>
+    <div class="skel" style="width:75%"></div>
+    <div class="skel" style="width:55%"></div>
+    <div class="skel" style="width:85%"></div>
+    <div class="skel" style="width:60%"></div>
+    <div class="skel" style="width:70%"></div>
+  </div>`;
+}
+function showError(msg) {
+  document.getElementById('responseArea').innerHTML=
+    `<div style="padding:18px;color:var(--danger);font-size:0.85rem;font-family:'DM Mono',monospace;">Error: ${msg}</div>`;
+}
+</script>
+</body>
+</html>
